@@ -1,7 +1,6 @@
 """Tailors the resume to a job in the background, and stores the results as files."""
 
 import hashlib
-import math
 import os
 import threading
 from datetime import UTC, datetime
@@ -10,10 +9,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
-from app.assess import Job, RatedSection, assess
+from app.assess import KEEP_AT_LEAST, Job, RatedSection, assess
 from app.config import CONFIG_PATH, LLM, Config, ConfigError, load_config
 from app.llm import LLMError
 from app.outline import INSTRUCTIONS, Outline, missing_words, read_outline
+from app.render import fits_one_page
 from app.resume import read_resume
 
 DATA = Path(os.environ.get("DATA_DIR", "data"))
@@ -32,7 +32,6 @@ class Tailored(BaseModel):
     finished_at: datetime | None = None
     made_by: str | None = None
     source: str | None = None
-    page_limit: int = 1
     name: str = ""
     contact: list[str] = []
     sections: list[RatedSection] = []
@@ -87,9 +86,20 @@ def get_outline(llm: LLM, text: str) -> Outline:
             return outline
 
 
-def page_limit(years: float | None) -> int:
-    """One page for every ten years of experience."""
-    return max(1, math.ceil((years or 0) / 10))
+def shorten(name: str, contact: list[str], sections: list[RatedSection]) -> None:
+    """Leaves out the least useful bullet points until the resume fits on one page."""
+    while not fits_one_page(name, contact, sections):
+        choices = []
+        for section in sections:
+            for entry in section.entries:
+                kept = [bullet for bullet in entry.bullets if not bullet.removed]
+                if len(kept) > KEEP_AT_LEAST:
+                    choices.append(kept[-1])  # They are sorted, the best first.
+        if not choices:
+            return  # job-tracker says that it is too long.
+        worst = min(choices, key=lambda bullet: 50 if bullet.score is None else bullet.score)
+        worst.removed = True
+        worst.reason += " Left out to fit one page."
 
 
 def start(job: Job) -> str:
@@ -111,10 +121,11 @@ def run(job: Job, item: Tailored) -> None:
     try:
         config, text = current_resume()
         outline = get_outline(config.llm, text)
-        item.sections = assess(config.llm, job, outline)
+        sections = assess(config.llm, job, outline)
+        shorten(outline.name, outline.contact, sections)
+        item.sections = sections
         item.name, item.contact = outline.name, outline.contact
         item.missing_words = missing_words(outline, text)
-        item.page_limit = page_limit(config.years_of_experience)
         item.source = digest(text)
         item.made_by = config.llm.model
         item.finished_at = datetime.now(UTC)

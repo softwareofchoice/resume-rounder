@@ -62,7 +62,7 @@ def test_tailors_a_resume(client, model):
     started = client.post("/api/resumes", json=BODY)
     assert started.status_code == 202
     result = finish(client)
-    assert (result["status"], result["pages"], result["page_limit"]) == ("done", 1, 1)
+    assert (result["status"], result["pages"]) == ("done", 1)
     assert (result["outdated"], result["missing_words"]) == (False, [])
     files = f"/api/resumes/{started.json()['id']}"
 
@@ -149,7 +149,3 @@ def test_refuses_other_websites_and_bad_ids(client):
     assert client.post("/api/resumes", json=BODY, headers=headers).status_code == 403
     assert client.get("/api/resumes/..%2Fx/pdf").status_code in (404, 422)
     assert client.patch(f"/api/resumes/{'0' * 16}", json={"removed": []}).status_code == 404
-
-
-def test_page_limit():
-    assert [tailor.page_limit(years) for years in (None, 4, 10, 10.5, 25)] == [1, 1, 1, 2, 3]

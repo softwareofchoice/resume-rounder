@@ -47,7 +47,6 @@ class TailoredResume(BaseModel):
     made_by: str | None
     outdated: bool  # The resume in config.yaml has changed since.
     pages: int
-    page_limit: int
     missing_words: list[str]  # In the original resume, but not in this one.
     sections: list[RatedSection]
 

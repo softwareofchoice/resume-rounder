@@ -26,7 +26,6 @@ class LLM(BaseModel):
 
 class Config(BaseModel):
     resume: Text
-    years_of_experience: float | None = Field(None, ge=0, le=70)
     llm: LLM = LLM()
 
 

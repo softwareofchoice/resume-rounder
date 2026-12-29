@@ -19,7 +19,9 @@ come from [job-listing-app](https://github.com/softwareofchoice/job-listing-app)
 
 - The LLM never writes resume text. `outline.py` checks that every line is in the original word for word.
 - The user decides: the LLM's removals are suggestions that job-tracker shows with reasons.
-- The resume, years of experience and LLM settings come from job-listing-app's `config.yaml`, mounted read-only. Settings
+- One page, whatever the experience: `render.py` tries `LEVELS` from roomy to tight, then `tailor.py` cuts the lowest
+  scores. The Word file cannot be measured, so it uses the layout chosen for the PDF, with exact line heights.
+- The resume and LLM settings come from job-listing-app's `config.yaml`, mounted read-only. Settings
   this app does not know are ignored.
 - Results are found by the posting's address, because job-listing-app's ids start again when its database is emptied.
 - No database, so that the hosted ones can sleep.

@@ -19,7 +19,7 @@ otherwise. It also lists words of your resume that did not make it into the new 
 ## Set up
 
 1. Set up [job-listing-app](https://github.com/softwareofchoice/job-listing-app) first, in a folder next to this one. Both
-   apps use its `config/config.yaml`: the same `resume`, `years_of_experience` and `llm` settings.
+   apps use its `config/config.yaml`: the same `resume` and `llm` settings.
 
 2. Copy the settings, then set `ANTHROPIC_API_KEY` in `.env`. With a local model, no key is needed.
 
@@ -50,8 +50,11 @@ The baseline is the [r/EngineeringResumes wiki](https://www.reddit.com/r/Enginee
 
 - `app/guidelines.md` holds the rules for bullet points, and is sent to the LLM. Edit it to change what counts as weak,
   then run `docker compose up --build -d`.
-- `app/render.py` holds the layout: one column, black 10.5 point text, no graphics, no period after bullet points.
-- One page for every ten years of experience. job-tracker warns when the resume is longer, so you can leave out more.
+- `app/render.py` holds the layout: one column, black text, no graphics, no period after bullet points.
+- The result aims for one page. The app uses the largest text, margins and spacing that fit, down to the smallest the
+  guidelines allow (10.5 points and 0.4 inches). It avoids leaving a few words alone on the last line of a bullet
+  point. If that is not enough, it also leaves out the bullet points with the
+  lowest scores, and says so in the reason. job-tracker warns if it is still longer.
 
 The original layout of your resume is not kept.
 
