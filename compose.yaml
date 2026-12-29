@@ -1,0 +1,37 @@
+name: resume-rounder
+
+# The port is bound to 127.0.0.1 because the API has no login.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      # No value: passed through only when it is set in .env or your shell.
+      ANTHROPIC_API_KEY:
+    ports:
+      - "127.0.0.1:${APP_PORT:-8001}:8000"
+    volumes:
+      - data:/srv/data
+      # The settings and resume of job-listing-app.
+      - type: bind
+        source: ${CONFIG_DIR:-../job-listing-app/config}
+        target: /srv/config
+        read_only: true
+        bind:
+          create_host_path: false
+    extra_hosts:
+      # Lets the app reach an Ollama that runs on your computer, outside Docker.
+      - "host.docker.internal:host-gateway"
+    networks:
+      default:
+      job-apps:
+        aliases: [resume-rounder-api]
+
+volumes:
+  data:
+
+networks:
+  # Shared with job-tracker and job-listing-app. Whichever starts first creates it.
+  job-apps:
+    name: job-apps
